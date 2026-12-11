@@ -25,7 +25,7 @@ Orchestrate only when at least one holds: code changes across 3 or more files, a
 9. Verify yourself. Read the real diff and rerun the proving command. Keep "claimed" and "verified" separate.
 10. Goal-backward verification by a fresh reviewer that assumes the goal was not met: each goal truth exists, is substantive, is wired in and has real data flowing. One fix wave, then report.
 
-Small, fully specified tasks may be batched under one review. The plan check, your own verification and the goal-backward pass are never skipped.
+Pick the lightest level that fits and say which you chose. `lite`: no reviewer agents; you check the plan and verify the result yourself, then the goal-backward pass. `standard` (default): one review over the batch of tasks, then validation and the fix loop. `full`: a review after every task, for hard, risky or security-sensitive work. Verification is never the part that gets cut.
 
 ## Rules
 

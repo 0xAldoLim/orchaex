@@ -1,0 +1,7 @@
+{
+  "id": "example-fix-off-by-one",
+  "prompt": "inclusive_sum(start, end) in ranges.py should return the sum of all integers from start to end, both included, and 0 when start is greater than end. It is off by one: inclusive_sum(1, 5) returns 10 instead of 15. Fix it.",
+  "prove": "python -m unittest -q",
+  "timeout_s": 600,
+  "prove_timeout_s": 120
+}

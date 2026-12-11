@@ -34,7 +34,22 @@ Hard rules:
 - Implementers never review their own work; a separate agent always does.
 - Parallel dispatch only for read-only work (recon, audit context, hunting, review) or implementers on disjoint files. Default: implementers run sequentially.
 
-## 2. The loop
+## 2. Harness level (pick the lightest that fits)
+
+Structure costs tokens and time, and stronger models need less of it. Choose a level per run and write it in the ledger. What gets cut at lower levels is roles and review rounds, never verification.
+
+| Level | Use when | What runs |
+|---|---|---|
+| `lite` | the work is well specified and a strong proving command exists | plan, executors, your own verification, goal-backward verification. No plan checker agent, no per-task or batch review |
+| `standard` (default) | ordinary multi-file work | plan check, executors, one review over the batch, finding validation, fix loop, your own verification, goal-backward verification |
+| `full` | hard, risky, cross-cutting or security-sensitive work | the same, with a review after every task and the final verifier on the strongest model |
+
+Rules for choosing:
+- Before adding a reviewer, ask whether a better proving command would catch the same thing. A test, lint rule or oracle is cheaper than an agent and runs every time. If no proving command exists for a task, building one is the first task.
+- Move up a level when a run at the lower level let a real defect through; move down when reviews keep coming back clean. If you have eval results for this kind of task (`docs/EVALS.md` in the orchaex repo), let them decide.
+- Security findings always get the refuter and the evidence standard, whatever the level.
+
+## 3. The loop
 
 1. **Ground truth and baseline.** Read the repo, logs, deployment state, scope. For broad targets send 2-3 explorers on different angles; each returns a short list of key files, which you then read yourself. Run the existing test suite or smoke check at the start commit and record the result in the ledger, so pre-existing failures are not blamed on tasks. State assumptions. Never plan from memory of the project.
 2. **Plan.** Write tasks to the ledger (`references/ledger.md`): goal, exact scope, constraints, acceptance criteria, proving command. Also derive 3-7 goal truths: statements that must be observably true if the whole goal is met.
@@ -47,13 +62,17 @@ Hard rules:
 9. **Verify yourself.** Inspect the real diff or artifact and rerun the proving command. Record "claimed" vs "verified" separately.
 10. **Goal-backward verification.** A fresh verifier starts from the assumption that the goal was NOT met and checks each goal truth: the artifact exists, is substantive (not a stub or placeholder), is wired in (imported, registered, called), and real data flows through it end to end. One fix wave, then report.
 
-**Scale review to difficulty.** Hard, risky or security-sensitive tasks get the full per-task loop. Small, fully specified tasks may be batched: implement several, then one review over the batch. The plan check, your own verification and the goal-backward pass are never skipped.
+The steps above describe the `standard` level. At `lite`, steps 3, 6, 7 and 8 collapse into your own plan check and verification; at `full`, step 6 runs after every task.
 
-Domain playbooks (read the one that applies before planning):
+**Orchestration in code.** When the plan is already written and the loop will run unattended or repeatedly, run it as a script instead of deciding each dispatch yourself: `workflows/orchaex-run.js` in the orchaex repo encodes these steps with fixed control flow (see its `docs/WORKFLOW.md`). Use prompt-driven orchestration when the plan is still moving.
+
+References (read what applies before planning):
 - Complex coding: `references/coding-playbook.md`
 - Security, audits, CTF, RE, DFIR: `references/security-playbook.md`
+- What goes into briefs, notes and your own context: `references/context.md`
+- Ledger format and resuming: `references/ledger.md`
 
-## 3. Autonomy and stop conditions
+## 4. Autonomy and stop conditions
 
 Run continuously; no check-in pauses between tasks. Decide ambiguities yourself and log `Ruling: <decision> | <why> | <cost if wrong>`.
 
@@ -61,7 +80,7 @@ If an ambiguity would change the architecture or the meaning of "done", ask once
 
 Stop and ask ONLY for: irreversible or destructive operations; anything touching systems outside authorized scope; push, merge, publish, deploy, or messages to others; credentials; or a plan so broken every path is a guess.
 
-## 4. Red flags (each is a defect, not a shortcut)
+## 5. Red flags (each is a defect, not a shortcut)
 
 - "I'll just fix it myself" mid-loop (pollutes orchestrator context; dispatch a fix instead, except trivial one-liners)
 - Skipping re-review after a fix
@@ -75,7 +94,7 @@ Stop and ask ONLY for: irreversible or destructive operations; anything touching
 - Rating severity without a devil's-advocate pass (models overrate severity)
 - Reporting progress, passes, pushes or deployments you did not observe
 
-## 5. Final report to the user
+## 6. Final report to the user
 
 Outcome first. Then: what changed (files/commits), what was verified with evidence, claimed-but-unverified items, open rulings and parked findings, deferred pre-existing issues, risks, next step. Separate local work, pushed changes, CI status and production state. No step-by-step recap.
 

@@ -9,6 +9,7 @@ Location: `.orchestrator/<run-name>/progress.md` in the working repo (add `.orch
 ```
 # Ledger | run: <name> | started: <date>
 Goal: <one paragraph>
+Level: <lite | standard | full> | <why>
 Goal truths: <3-7 statements that must be observably true at the end>
 Scope (writable / authorized): <...>
 Out of scope: <...>

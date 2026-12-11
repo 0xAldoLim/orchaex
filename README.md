@@ -28,6 +28,8 @@ orchaex is meant for work that is large enough to go wrong: multi-file changes, 
 6. **Fix loop.** Up to three rounds on the same model, two more on a stronger one, then the issue is parked with a written ruling or raised with you.
 7. **Verify.** The orchestrator reads the real diff and reruns the proving command itself. A final verifier starts from the assumption that the goal was not met and checks that each piece exists, is not a stub, is wired in and has real data flowing through it.
 
+The loop comes in three weights. `lite` keeps the plan, the executors and the final verification and drops the reviews; `standard` adds an independent plan check, a review over the batch, finding validation and a fix loop; `full` reviews every task. The orchestrator picks the lightest level that fits the work, and verification is never the part that gets cut.
+
 State lives in a ledger file (`.orchestrator/<run>/progress.md`), so a later session can resume a run without redoing work.
 
 ### Security work
@@ -47,15 +49,18 @@ The security playbook adds a pipeline for audits, vulnerability research, CTFs, 
 
 | Path | Purpose |
 |---|---|
-| `skills/orchestrator-executor/SKILL.md` | The procedure: gate, roles, loop, stop conditions |
+| `skills/orchestrator-executor/SKILL.md` | The procedure: gate, roles, harness levels, loop, stop conditions |
 | `skills/orchestrator-executor/references/roles.md` | Brief templates for every role |
 | `skills/orchestrator-executor/references/coding-playbook.md` | Planning, proving commands, review depth, debugging |
 | `skills/orchestrator-executor/references/security-playbook.md` | Audit, CTF, RE and DFIR pipeline |
+| `skills/orchestrator-executor/references/context.md` | What goes into briefs, notes and the orchestrator's own context |
 | `skills/orchestrator-executor/references/ledger.md` | Ledger format and resume rules |
 | `agents/executor.md` | Implementer subagent |
 | `agents/reviewer.md` | Read-only reviewer, validator, verifier and refuter |
 | `agents/orchestrator.md` | Optional main-session agent |
-| `docs/claude-md-snippet.md` | A rule that turns the workflow on automatically for complex work |
+| `workflows/orchaex-run.js` | The same loop as a workflow script with fixed control flow |
+| `evals/` | Harness for comparing a single session against the orchestrated loop on your own tasks |
+| `docs/` | Guides: [evals](docs/EVALS.md), [workflow script](docs/WORKFLOW.md), [unattended runs](docs/BACKGROUND.md), [CLAUDE.md snippet](docs/claude-md-snippet.md) |
 
 ## Install (Claude Code)
 
@@ -85,6 +90,16 @@ Copy-Item -Force orchaex\agents\*.md "$HOME\.claude\agents\"
 - **Automatically.** Add the section in [docs/claude-md-snippet.md](docs/claude-md-snippet.md) to your `CLAUDE.md`. New sessions then switch into orchestrator mode for complex work and answer everything else directly.
 - **As the main agent.** From a terminal, `claude --agent orchestrator` starts a session that runs as the orchestrator.
 
+## Beyond the prompt-driven loop
+
+Role-based delegation is one part of getting reliable work out of agents. The repo also covers the parts around it:
+
+- **Verification first.** The coding playbook treats tests, linters and other checks the agent can run as the main quality mechanism, and reviewers as the backstop. A task with no proving command gets one before any implementation.
+- **Context.** [context.md](skills/orchestrator-executor/references/context.md) sets out what belongs in a brief, what comes back, and how to keep the orchestrator's own context small.
+- **Orchestration in code.** [workflows/orchaex-run.js](workflows/orchaex-run.js) runs the loop as a script, so the order of steps and the stopping rules do not depend on a model's judgment. See [docs/WORKFLOW.md](docs/WORKFLOW.md).
+- **Unattended runs.** [docs/BACKGROUND.md](docs/BACKGROUND.md) describes running in separate worktrees and reviewing the result as a branch.
+- **Evals.** [evals/](evals) measures pass rate, time and cost for a single session against the orchestrated loop on tasks you supply, so the decision to use the heavier process rests on results. See [docs/EVALS.md](docs/EVALS.md).
+
 ## Models
 
 The agent files use Claude Code model aliases: `opus` for the executor and reviewer, `fable` for the orchestrator agent and for escalation. Change the `model:` line in each file to suit your plan. Two things are worth keeping whatever you choose: set the model explicitly for every subagent, and do not pair a strong planner with a much weaker executor, since the executor does most of the work.
@@ -93,7 +108,7 @@ The main session orchestrates on whatever model it is running; a session cannot 
 
 ## Cost
 
-Multi-agent runs use many times the tokens of a single session. Each subagent starts cold and re-reads what it needs, and every task is reviewed. The gate exists to keep that spend on work where a wrong result is expensive. If most of your tasks are small, you do not need this.
+Multi-agent runs use many times the tokens of a single session. Each subagent starts cold and re-reads what it needs, and every task is reviewed. The gate and the harness levels exist to keep that spend on work where a wrong result is expensive. If most of your tasks are small, you do not need this, and the eval harness will tell you where the line is for your own work.
 
 ## Other agent tools
 

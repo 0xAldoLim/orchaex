@@ -1,0 +1,12 @@
+[
+  {
+    "name": "solo",
+    "argv": ["claude", "-p", "--output-format", "json"],
+    "prompt_prefix": ""
+  },
+  {
+    "name": "orchaex",
+    "argv": ["claude", "-p", "--output-format", "json"],
+    "prompt_prefix": "/orchestrator-executor "
+  }
+]
